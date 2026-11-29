@@ -1,9 +1,8 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-
-import '../../../../core/error/failure.dart';
-import '../../domain/entities/city.dart';
-import '../../domain/entities/flight_connection.dart';
-import '../../domain/entities/route_result.dart';
+import 'package:tui_trip_planner/core/error/failure.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/city.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/flight_connection.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/route_result.dart';
 
 part 'trip_planner_state.freezed.dart';
 
@@ -55,6 +54,23 @@ sealed class TripPlannerState with _$TripPlannerState {
 }
 
 extension TripPlannerStateDataExtension on TripPlannerState {
+  bool get canSelect => dataOrDefault.availableCities.isNotEmpty;
+
+  bool get canSwap =>
+      this is! TripPlannerFailure &&
+      this is! TripPlannerLoading &&
+      this is! TripPlannerRouteSearching &&
+      _hasValidPair;
+
+  bool get canSearch => canSwap && dataOrDefault.connections.isNotEmpty;
+
+  bool get _hasValidPair {
+    final data = dataOrDefault;
+    return data.departure != data.destination &&
+        data.availableCities.contains(data.departure) &&
+        data.availableCities.contains(data.destination);
+  }
+
   TripPlannerData get dataOrDefault => switch (this) {
     TripPlannerLoading(:final data) => data,
     TripPlannerLoaded(:final data) => data,

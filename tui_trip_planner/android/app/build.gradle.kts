@@ -1,11 +1,26 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val approvedApplicationId = providers.gradleProperty("releaseApplicationId").orNull
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+val signingProperties = Properties().apply {
+    val propertiesFile = rootProject.file("key.properties")
+    if (propertiesFile.isFile) propertiesFile.inputStream().use(::load)
+}
+val releaseKey = signingProperties.getProperty("storeFile")?.let { rootProject.file(it) }
+val releaseSigningReady = releaseKey?.isFile == true &&
+    listOf("storePassword", "keyAlias", "keyPassword").all {
+        !signingProperties.getProperty(it).isNullOrBlank()
+    }
+
 android {
-    namespace = "com.example.tui_trip_planner"
+    namespace = approvedApplicationId ?: "com.example.tui_trip_planner"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,10 +30,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.tui_trip_planner"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        applicationId = approvedApplicationId ?: "com.example.tui_trip_planner"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
@@ -29,13 +41,22 @@ android {
         versionName = flutter.versionName
     }
 
-    buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+    signingConfigs {
+        if (releaseSigningReady) {
+            create("release") {
+                storeFile = releaseKey
+                storePassword = signingProperties.getProperty("storePassword")
+                keyAlias = signingProperties.getProperty("keyAlias")
+                keyPassword = signingProperties.getProperty("keyPassword")
+            }
         }
     }
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+
 }
 
 kotlin {
@@ -46,4 +67,15 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        check(!approvedApplicationId.isNullOrBlank() && !approvedApplicationId.startsWith("com.example.")) {
+            "Set releaseApplicationId to an approved Android application identifier."
+        }
+        check(releaseSigningReady) {
+            "Provide an external release keystore and android/key.properties."
+        }
+    }
 }

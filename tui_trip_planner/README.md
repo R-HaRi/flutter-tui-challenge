@@ -1,182 +1,196 @@
-# TUI Mobility Hub - Trip Planner
+# TUI Mobility Hub Trip Planner
 
-A Flutter trip planner for the supplied TUI Mobility Hub API. It loads flight
-connections and optional city metadata, finds the cheapest route on the device,
-and shows the ordered itinerary and route on an OpenStreetMap map.
+The TUI Mobility Hub Trip Planner is a Flutter app that loads flights and destination images from the supplied Mobility Hub API. It calculates the cheapest direct or connecting route on the device and shows the ordered itinerary, total price, and interactive route map together.
 
-## Architecture
+## Features
 
-The project follows feature-first Clean Architecture.
+- Browse a horizontally swipeable carousel with city images from the API. Tap a card to preselect the destination.
+- Choose departure and destination from the cities in the connection data, then swap them or search for the lowest-priced route.
+- Review each flight leg and its price, the trip total, and the route in an interactive preview or fullscreen map.
+- See dedicated loading, empty, error, and no-route states.
 
-- `app/` wires dependencies with GetIt and configures the Material application.
-- `config/` centralizes API settings, the Material theme, and the style guide.
-- `core/` contains the shared Dio setup, Retrofit client, and exception mapper.
-  Typed results are shared across data, domain, and presentation.
-  `IRepositoryImpl` defines the source and optional cache contract.
-- `features/trip_planner/domain/` contains immutable entities, the repository
-  contract, use cases, and Dijkstra implementation.
-- `features/trip_planner/data/` contains DTOs, generated JSON parsing,
-  entity mappers, the remote data source, and the repository implementation.
-- `features/trip_planner/presentation/` contains the Cubit, Freezed state,
-  planner screen, and fullscreen map. `shared_widgets/` contains reusable
-  presentation controls.
+Implemented extras include pull-to-refresh, retry, travel-themed illustrations, English and German localization, system light and dark themes, and responsive layouts with large-text support and labeled controls.
 
-The repository translates technical exceptions into typed failures. The Cubit
-manages loading, city selections, route search, and the resulting UI states.
+## Getting started
 
-## Technology decisions
+Use Flutter stable with a bundled Dart SDK in the range `>=3.14.0 <4.0.0` (`^3.14.0` in `pubspec.yaml`). Install Python 3.9 or newer for the supplied API. Use Chrome for web, the Android SDK and an emulator for Android, or Xcode and an iOS simulator on macOS. Internet access is required to fetch uncached dependencies and load map tiles.
 
-- **Cubit + Freezed** for state transitions and immutable state models with
-  generated equality and `copyWith`.
-- **Dio + Retrofit** for shared HTTP configuration and typed API endpoints.
-- **json_serializable** for generated JSON parsing.
-- **GetIt** to wire replaceable, constructor-injected dependencies.
-- **flutter_map + latlong2** to render route polylines from coordinates.
-- **flutter_svg** to display API-provided city illustrations.
+### Start the supplied API
 
-## Cheapest route
-
-The graph uses adjacency lists of directed flights weighted by integer prices.
-Dijkstra scans the known prices for the cheapest unvisited city, then updates
-the prices and preceding flights for any cheaper routes it finds. It stops when
-it selects the destination or runs out of reachable cities. Following the
-preceding flights backward and reversing the legs builds the ordered itinerary.
-
-DTO mapping rejects negative prices and invalid coordinates. The algorithm also
-skips those edges if called directly and returns no route for identical endpoints.
-Outgoing flights are sorted by destination and price. The scan breaks price
-ties alphabetically by city name, and equal-price alternatives keep the first
-preceding flight selected.
-
-For `V` cities and `E` flight connections, the route search takes `O(V² + E)`
-time and sorting the adjacency lists takes up to `O(E log E)`. Overall time is
-`O(V² + E log E)` and space is `O(V + E)`. The simple scan is easy to follow
-and suits the challenge's small dataset.
-
-## Start the API
-
-From the repository root, start either backend on port 8000. The standard
-library server needs only Python 3.
+From the repository root, start the standard-library server in a terminal and leave it running.
 
 ```bash
 cd "TUI Challenge/api"
 python3 simple_server.py
 ```
 
-For FastAPI, create a fresh virtual environment and install the pinned
-dependencies.
+The server listens on port 8000 and includes CORS headers for local web development. The optional FastAPI server exposes the same endpoints. [Supplied API README](../TUI%20Challenge/api/README.md)
 
-```bash
-cd "TUI Challenge/api"
-python3 -m venv .venv-local
-source .venv-local/bin/activate
-python -m pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
-```
+### Set up Flutter
 
-## Flutter setup and run
-
-Ensure Flutter is installed on the **stable channel** and the bundled Dart SDK
-satisfies `^3.14.0` as specified in `pubspec.yaml`.
-
-### 1. Verify Flutter installation
-
-```bash
-flutter channel
-flutter --version
-```
-
-### 2. Install dependencies and generate code
-
-From the repository root:
+From the repository root in a second terminal, run the following commands.
 
 ```bash
 cd tui_trip_planner
-flutter clean
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
 ```
 
-These commands clean previous build artifacts, install dependencies, and generate
-the required Freezed, Retrofit, and JSON serialization files.
+Use these commands when regenerating API, model, or localization sources after changes, or if the corresponding generated files are missing.
 
-### 3. Run the application
+```bash
+dart run build_runner build
+flutter gen-l10n
+```
 
-Ensure the local API is running on port `8000` before launching the Flutter
-application.
+### Run the app
 
-**Web (Chrome):**
+Run the command for your target from `tui_trip_planner/`. If Flutter lists multiple devices, select the intended device with `-d`.
+
+| Target | `API_BASE_URL` |
+| --- | --- |
+| Web, desktop, or iOS simulator | `http://localhost:8000` (default) |
+| Android emulator | `http://10.0.2.2:8000` |
+| Physical device | `http://192.168.1.20:8000` (example LAN address) |
+
+**Web**
 
 ```bash
 flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
 ```
 
-**Android emulator:**
+**Android emulator**
 
 ```bash
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
 ```
 
-**Physical Android device:**
+**iOS simulator**
 
 ```bash
-flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000
+flutter run --dart-define=API_BASE_URL=http://localhost:8000
 ```
 
-For physical devices, replace the example IP address with your development
-machine's LAN IP and ensure both devices are connected to the same network.
+**Physical device**
 
-When using Uvicorn, start the API with `--host 0.0.0.0` to allow LAN connections.
+```bash
+flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8000
+```
 
-The splash screens and launcher icons are bundled as native Android and iOS
-resources, so no additional asset-generation commands are required.
+Replace the example address with the development machine’s LAN IP. Put the device and server on the same reachable network and allow access to port 8000. Allow local network access if iOS prompts. Use a device prepared for Flutter debug runs.
+
+`API_BASE_URL` is the only app setting needed when the default address is unsuitable. Local HTTP is intended for debug development. Evaluation requires no map key, third-party account, currency setting, or production signing credentials.
+
+## Architecture and technology
+
+The app follows feature-first Clean Architecture. Route calculation and business rules are independent of the API and UI, so they can be tested in isolation.
+
+```text
+lib/
+├── app/
+├── config/
+├── core/
+├── features/
+│   └── trip_planner/
+│       ├── data/
+│       ├── domain/
+│       └── presentation/
+├── l10n/
+├── shared_widgets/
+└── main.dart
+```
+
+- **Data** calls the API, parses and validates DTOs, and maps them to domain entities behind the repository contract.
+- **Domain** owns the repository contract, use cases, immutable entities with value equality, and pure Dart route search.
+- **Presentation** turns use-case results into explicit Cubit states for the screens and maps. The app root assembles dependencies with GetIt and provides the Cubit to the UI.
+
+| Technology | Role |
+| --- | --- |
+| Flutter and Dart | Cross-platform UI and route calculation |
+| Cubit via `flutter_bloc` and Freezed | State transitions, immutable models, and value equality |
+| Dio, Retrofit, and `json_serializable` | HTTP, endpoint declarations, and typed JSON parsing |
+| GetIt | Dependency registration and composition |
+| `flutter_map` and `url_launcher` | Interactive maps and attribution link |
+| `flutter_svg` | City and state illustrations |
+| `flutter_localizations` and `intl` | English and German strings, plurals, and number formatting |
+| `flutter_test`, `integration_test`, `bloc_test`, and `mocktail` | Unit, widget, golden, and integration coverage |
+
+## API integration and errors
+
+| Endpoint | Use |
+| --- | --- |
+| `GET /connections` | Directional flights with prices and coordinates. This response supplies the route graph and selectable cities. |
+| `GET /cities` | City names and image URLs for the destination carousel. Relative image URLs resolve against `API_BASE_URL`. |
+
+City metadata is optional so route planning remains available if that request fails. Missing or failed images show a placeholder. Connection network errors and malformed or invalid connection data produce a planner error. An empty dataset and an unreachable destination have separate UI states.
+
+The HTTP client retries GET requests up to twice for connection, send, or receive timeouts. Users can also retry supported failures or pull to refresh. Framework and platform error handling is centralized and local.
+
+## Cheapest-route algorithm
+
+Dijkstra’s algorithm models cities as vertices and flights as directed edges with nonnegative integer prices. It repeatedly selects the unvisited city with the lowest known total, then relaxes its outgoing flights by updating any cheaper totals. Predecessor flights reconstruct the route in travel order. If the destination is unreachable, the app shows a no-route result.
+
+Outgoing flights are sorted by destination and price. Equal-cost cities are visited in lexicographic order, and equal-cost alternatives retain the first predecessor. A linear scan of discovered cities keeps the implementation simple for the supplied dataset. With `V` cities and `E` flights, worst-case time is `O(V² + E log E)` including adjacency sorting, and space is `O(V + E)`.
+
+| Supplied-data example | Cheapest itinerary | Total |
+| --- | --- | ---: |
+| London to Tokyo | London → Tokyo | 220 |
+| London to Sydney | London → Tokyo → Sydney | 220 + 100 = 320 |
+
+Prices use locale-aware digit grouping by default. The API supplies integer prices without a confirmed currency or minor-unit contract, so the default display preserves the integer values.
+
+The Cubit starts the search asynchronously and discards stale results after a selection change or refresh. Flutter’s `compute` runs the search in a separate isolate on native platforms and on the current event loop on web. [Flutter compute documentation](https://api.flutter.dev/flutter/foundation/compute.html)
+
+## Map visualization
+
+The map uses flutter_map and OpenStreetMap tiles. It draws flight legs from the supplied coordinates, marks cities and intermediate stops, and fits the camera to the itinerary. Fullscreen mode supports map gestures and provides zoom buttons.
+
+In both views, tap the bottom-right information icon to reveal **© OpenStreetMap contributors**, then tap the credit to open the copyright page. The initial icon-only state requires interaction to see the credit and does not meet the public tile server’s visible-attribution requirement. [OpenStreetMap Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/#2-attribution-and-licensing)
 
 ## Testing
 
-The project includes automated tests covering core business logic, data parsing,
-error handling, state management, and key user interactions.
+Unit tests cover route finding against supplied and varied datasets, domain entities, DTO parsing and mapping, repository behavior, API errors, and Cubit transitions. Widget and golden tests cover planner interactions, error states, map attribution, and large-text layouts. The integration journey uses a fixture and disables tile loading while checking route lines and markers in both map views.
 
-- **Route-finding unit tests:** Verify direct and multi-leg routes, cheapest-price
-  selection, directed connections, cycles, equal-cost alternatives, invalid
-  connections, and unreachable destinations.
-- **Data parsing tests:** Validate DTO-to-domain mapping, malformed API responses,
-  missing fields, invalid prices, and geographic coordinates.
-- **Repository and API tests:** Verify successful responses, HTTP errors, network
-  failures, timeouts, and malformed data using mocked dependencies and a
-  controlled HTTP adapter.
-- **Cubit tests:** Verify loading, route calculation, city selection, retry
-  behavior, refresh handling, and state transitions.
-- **Widget tests:** Cover destination carousel interactions, city selection, route
-  results, itinerary ordering, map navigation, error recovery, and pull-to-refresh.
+Test-driven regression work used a failing case for a top-level JSON array to guide the API parsing fix. The test now verifies that this payload produces a format error. Route tests also pin expected behavior for equal-cost and unreachable paths.
 
-Tests use `flutter_test`, `bloc_test`, and `mocktail` to validate expected behavior
-without requiring a running backend. For behavior changes, start with a focused
-failing test and run the full suite to check for regressions.
-
-### Validation
-
-Run the following commands from the Flutter project directory:
+From `tui_trip_planner/`, run the following commands. Replace `DEVICE_ID` with a mobile device, emulator, or simulator ID shown by Flutter.
 
 ```bash
 flutter analyze
 flutter test
+flutter devices
+flutter test integration_test -d "DEVICE_ID"
 ```
 
-**Validation results:**
+### Optional browser integration and API smoke test
 
-- `flutter analyze` — Passed (no issues found).
-- `flutter test` — Passed (all tests passed).
+With a ChromeDriver that matches your Chrome installation, start `chromedriver --port=9515` in a separate terminal. From `tui_trip_planner/`, run the headless browser journey.
 
-## Trade-offs and limitations
+```bash
+flutter drive -d web-server --driver=test_driver/integration_test.dart \
+  --target=integration_test/trip_planner_journey_test.dart --driver-port=9515 \
+  --headless --no-web-resources-cdn --browser-dimension=900x1000
+```
 
-- Prices are integer units with no assumed currency.
-- The API is a local development service. Android's debug manifest enables
-  cleartext HTTP for this setup.
-- OpenStreetMap requires network access for map tiles.
-- Equal-cost alternatives are resolved consistently rather than by
-  minimum-stop-count preference.
+To also check both real API endpoints, start the supplied server and append `--dart-define=RUN_LOCAL_API_SMOKE=true`. If running the smoke test on a device that cannot reach the default host address, also pass that target’s `API_BASE_URL`.
 
-## Improvements with more time
+## Validation results
+
+Verified with Flutter 3.50.1 stable and Dart 3.14.0.
+
+| Check | Result |
+| --- | --- |
+| Static analysis | No issues found. |
+| Unit, widget, and golden suite | 104 tests passed, including four golden comparisons. |
+| Integration and local API smoke | The connecting-route journey and local API smoke test passed on headless Flutter and Chrome. The supplied server returned 9 connections, 7 city records, and all 7 city SVGs. |
+| Android debug build | `flutter build apk --debug` produced an APK. |
+| Web build | `flutter build web` produced the web bundle. |
+| iOS build | The latest verification attempt was blocked by an Xcode `AssetCatalogSimulatorAgent` startup failure. iOS execution is unverified. |
+
+## Production considerations
+
+Before production deployment, use HTTPS endpoints, approve application identifiers and release signing, and confirm the API’s currency and price units. Review the map provider’s usage policy, including attribution and expected production traffic. Add remote crash reporting through Sentry or Firebase Crashlytics if required.
+
+## Future improvements
 
 - **City autocomplete (bonus):** Add searchable city fields with suggestions from `/connections` or `/cities` for easier selection.
 - **UI animations (bonus):** Add subtle transitions between loading, route results, and error states for a smoother experience.

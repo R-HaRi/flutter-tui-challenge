@@ -1,5 +1,5 @@
-import '../entities/flight_connection.dart';
-import '../entities/route_result.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/flight_connection.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/route_result.dart';
 
 /// Finds the cheapest flight route using Dijkstra's algorithm.
 class CheapestRouteAlgorithm {
@@ -58,9 +58,9 @@ class CheapestRouteAlgorithm {
       visited.add(current);
 
       // Update neighboring cities when a cheaper route is found.
-      for (final flight in graph[current] ?? const []) {
+      for (final flight in graph[current] ?? const <FlightConnection>[]) {
         if (visited.contains(flight.to)) continue;
-        final newPrice = (currentPrice + flight.price) as int;
+        final int newPrice = currentPrice + flight.price;
         final knownPrice = distances[flight.to];
         if (knownPrice == null || newPrice < knownPrice) {
           distances[flight.to] = newPrice;

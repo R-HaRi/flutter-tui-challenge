@@ -1,7 +1,6 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../../../../config/constants/app_assets.dart';
+import 'package:tui_trip_planner/config/constants/app_assets.dart';
 
 enum StateIllustrationKind { routeLoading, noRoute, networkError, emptyCities }
 

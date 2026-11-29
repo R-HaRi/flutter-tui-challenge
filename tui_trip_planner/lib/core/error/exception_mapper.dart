@@ -1,7 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:json_annotation/json_annotation.dart';
-
-import 'failure.dart';
+import 'package:tui_trip_planner/core/error/failure.dart';
 
 abstract final class ExceptionMapper {
   static Failure toFailure(Exception error) =>
@@ -22,42 +20,10 @@ abstract final class ExceptionMapper {
       final int code when code >= 500 && code < 600 => ServerFailure(code),
       final code => ResponseFailure(code),
     },
-    DioExceptionType.unknown => _fromUnknownDio(error),
+    DioExceptionType.unknown => _fromCause(error.error, error.stackTrace),
   };
 
-  static Failure _fromUnknownDio(DioException error) {
-    final cause = error.error;
-    // Retrofit asks Dio for a JSON map. A non-object body fails at this cast
-    // before the generated DTO parser can report a decoding error.
-    if (cause is TypeError) {
-      // Chrome includes Dart runtime cast frames before the Dio call site.
-      final origin = cause.stackTrace
-          ?.toString()
-          .split('\n')
-          .firstWhere(
-            (frame) => frame.trim().isNotEmpty && !frame.contains('/dart-sdk/'),
-            orElse: () => '',
-          );
-      if (origin != null &&
-          origin.contains('assureResponse') &&
-          (origin.contains('DioMixin.') ||
-              origin.contains('package:dio/src/dio_mixin.dart'))) {
-        return const DataFailure();
-      }
-    }
-    return _fromCause(cause, error.stackTrace);
-  }
-
   static Failure _fromCause(Object? cause, [StackTrace? stackTrace]) {
-    if (cause case CheckedFromJsonException(
-      :final innerError,
-      :final innerStack,
-    )) {
-      // A cast in generated JSON decoding indicates a malformed field.
-      if (innerError is TypeError) return const DataFailure();
-      cause = innerError;
-      stackTrace = innerStack ?? stackTrace;
-    }
     if (cause is Error) {
       Error.throwWithStackTrace(
         cause,

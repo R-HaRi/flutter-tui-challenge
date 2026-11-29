@@ -1,6 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
-
-import '../../models/city_dto.dart';
+import 'package:tui_trip_planner/features/trip_planner/data/models/city_dto.dart';
 
 part 'cities_response_dto.g.dart';
 

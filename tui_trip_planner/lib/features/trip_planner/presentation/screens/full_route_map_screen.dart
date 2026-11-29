@@ -1,18 +1,23 @@
-import 'package:flutter_map/flutter_map.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:material_ui/material_ui.dart';
+import 'dart:math' as math;
 
-import '../../../../config/constants/app_assets.dart';
-import '../../../../config/themes/style_guide.dart';
-import '../../../../shared_widgets/tp_card.dart';
-import '../../domain/entities/route_result.dart';
-import '../widgets/flight_leg_card.dart';
-import '../widgets/route_map.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/route_result.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/widgets/flight_leg_card.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/widgets/route_map.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/widgets/route_summary_details.dart';
+import 'package:tui_trip_planner/l10n/app_localizations.dart';
+import 'package:tui_trip_planner/shared_widgets/tp_card.dart';
 
 class FullRouteMapScreen extends StatefulWidget {
-  const FullRouteMapScreen({super.key, required this.route});
+  const FullRouteMapScreen({
+    super.key,
+    required this.route,
+    this.showMapTiles = true,
+  });
 
   final RouteResult route;
+  final bool showMapTiles;
 
   @override
   State<FullRouteMapScreen> createState() => _FullRouteMapScreenState();
@@ -44,7 +49,22 @@ class _FullRouteMapScreenState extends State<FullRouteMapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colors = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final cameraAttributionSpace = widget.showMapTiles
+        ? MediaQuery.textScalerOf(context)
+              .scale(38)
+              .clamp(48.0, double.infinity)
+              .toDouble()
+        : 0.0;
+    final attributionSpace = widget.showMapTiles
+        ? math.max(
+            cameraAttributionSpace,
+            RouteMap.expandedAttributionHeight(context),
+          )
+        : 0.0;
     final panelMaxHeight = MediaQuery.sizeOf(context).height * 0.52;
     final safeArea = MediaQuery.paddingOf(context);
 
@@ -54,11 +74,15 @@ class _FullRouteMapScreenState extends State<FullRouteMapScreen> {
         children: [
           RouteMap(
             route: widget.route,
+            showTiles: widget.showMapTiles,
             viewportInsets: EdgeInsets.fromLTRB(
               safeArea.left,
               safeArea.top + _headerClearance,
               safeArea.right + _overlayMargin + _zoomControlWidth,
-              safeArea.bottom + _overlayMargin + panelMaxHeight,
+              safeArea.bottom +
+                  _overlayMargin +
+                  panelMaxHeight +
+                  cameraAttributionSpace,
             ),
             controller: _mapController,
             onMapReady: () {
@@ -76,26 +100,31 @@ class _FullRouteMapScreenState extends State<FullRouteMapScreen> {
                 child: Row(
                   children: [
                     Material(
-                      color: Colors.white,
+                      color: colors.surface,
                       shape: const CircleBorder(),
                       elevation: 3,
                       child: IconButton(
-                        tooltip: 'Back to trip planner',
+                        tooltip: l10n.backToPlanner,
                         onPressed: () => Navigator.of(context).maybePop(),
                         icon: const Icon(Icons.arrow_back_rounded),
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Material(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      elevation: 3,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
+                    Flexible(
+                      child: Material(
+                        color: colors.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        elevation: 3,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          child: Text(
+                            l10n.routeMap,
+                            style: textTheme.labelSmall,
+                          ),
                         ),
-                        child: Text('Route Map', style: textTheme.labelSmall),
                       ),
                     ),
                   ],
@@ -108,7 +137,7 @@ class _FullRouteMapScreenState extends State<FullRouteMapScreen> {
             right: _overlayMargin,
             child: SafeArea(
               child: Material(
-                color: Colors.white,
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(12),
                 elevation: 3,
                 child: ValueListenableBuilder<bool>(
@@ -116,13 +145,13 @@ class _FullRouteMapScreenState extends State<FullRouteMapScreen> {
                   builder: (context, ready, child) => Column(
                     children: [
                       IconButton(
-                        tooltip: 'Zoom in',
+                        tooltip: l10n.zoomIn,
                         onPressed: ready ? () => _zoom(1) : null,
                         icon: const Icon(Icons.add_rounded),
                       ),
                       const Divider(height: 1),
                       IconButton(
-                        tooltip: 'Zoom out',
+                        tooltip: l10n.zoomOut,
                         onPressed: ready ? () => _zoom(-1) : null,
                         icon: const Icon(Icons.remove_rounded),
                       ),
@@ -135,7 +164,7 @@ class _FullRouteMapScreenState extends State<FullRouteMapScreen> {
           Positioned(
             left: _overlayMargin,
             right: _overlayMargin,
-            bottom: _overlayMargin,
+            bottom: _overlayMargin + attributionSpace,
             child: SafeArea(
               top: false,
               child: Center(
@@ -145,7 +174,7 @@ class _FullRouteMapScreenState extends State<FullRouteMapScreen> {
                     maxHeight: panelMaxHeight,
                   ),
                   child: TpCard(
-                    color: Colors.white,
+                    color: colors.surface,
                     elevation: 4,
                     clipBehavior: Clip.antiAlias,
                     child: SingleChildScrollView(
@@ -153,37 +182,7 @@ class _FullRouteMapScreenState extends State<FullRouteMapScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '${widget.route.departure} → '
-                                  '${widget.route.destination}',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: textTheme.titleMedium,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '${widget.route.totalPrice}',
-                                semanticsLabel:
-                                    'Total price ${widget.route.totalPrice}',
-                                style: textTheme.titleLarge?.copyWith(
-                                  color: StyleGuide.successColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '${widget.route.legs.length} '
-                            '${widget.route.legs.length == 1 ? 'flight' : 'flights'} · '
-                            '${widget.route.legs.isEmpty ? 0 : widget.route.legs.length - 1} stops',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: StyleGuide.mutedTextColor,
-                            ),
-                          ),
+                          RouteHeading(route: widget.route),
                           const SizedBox(height: 8),
                           for (
                             var index = 0;
@@ -196,42 +195,7 @@ class _FullRouteMapScreenState extends State<FullRouteMapScreen> {
                               isLast: index == widget.route.legs.length - 1,
                             ),
                           const SizedBox(height: 8),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 9,
-                            ),
-                            decoration: BoxDecoration(
-                              color: StyleGuide.successContainerColor,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                SvgPicture.asset(
-                                  AppAssets.coins,
-                                  width: 23,
-                                  height: 23,
-                                  excludeFromSemantics: true,
-                                ),
-                                const SizedBox(width: 9),
-                                Expanded(
-                                  child: Text(
-                                    'Total Price',
-                                    style: textTheme.labelSmall?.copyWith(
-                                      color: StyleGuide.successColor,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  '${widget.route.totalPrice}',
-                                  style: textTheme.titleLarge?.copyWith(
-                                    color: StyleGuide.successColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                          TotalPriceTile(price: widget.route.totalPrice),
                         ],
                       ),
                     ),

@@ -1,4 +1,4 @@
-import '../error/failure.dart';
+import 'package:tui_trip_planner/core/error/failure.dart';
 
 sealed class DataState<T> {
   const DataState();

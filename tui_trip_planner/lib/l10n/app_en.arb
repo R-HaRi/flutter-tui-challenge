@@ -1,0 +1,152 @@
+{
+  "@@locale": "en",
+  "appTitle": "TUI Trip Planner",
+  "hubTitle": "Mobility Hub",
+  "appSubtitle": "Trip Planner",
+  "logo": "TUI logo",
+  "airplane": "Airplane flying through clouds",
+  "planTrip": "Plan your next trip",
+  "discoverRoute": "Discover the most affordable route to your destination.",
+  "explore": "Explore Destinations",
+  "seeAll": "See all",
+  "noDestinations": "No destinations available",
+  "destinationCard": "Destination {city}",
+  "@destinationCard": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "selectedDestinationCard": "Destination {city}, selected",
+  "@selectedDestinationCard": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "fromCity": "From",
+  "toCity": "To",
+  "swap": "Swap departure and destination",
+  "findRoute": "Find Cheapest Route",
+  "finding": "Finding Route…",
+  "searching": "Searching routes",
+  "loading": "Loading",
+  "loadingCities": "Loading destinations…",
+  "findingCities": "Finding available flight destinations.",
+  "findingCheapest": "Finding the cheapest route…",
+  "mayTakeSeconds": "This may take a few seconds.",
+  "skyline": "City skyline with a search icon",
+  "noCities": "No cities available",
+  "noCitiesMessage": "There are no flight destinations available right now.",
+  "retry": "Retry",
+  "warning": "Warning sign in front of clouds",
+  "routeError": "Unable to calculate the route",
+  "routeErrorMessage": "The route could not be calculated. Try searching again.",
+  "retrySearch": "Retry Search",
+  "unexpectedError": "Something went wrong",
+  "signpost": "Direction signpost",
+  "noRoute": "No route found",
+  "noRouteMessage": "We couldn’t find a flight route between the selected cities.",
+  "anotherRoute": "Try Another Route",
+  "networkError": "Unable to connect. Please check your internet connection and try again.",
+  "timeoutError": "The request took too long. Please try again.",
+  "serverError": "Flight information is temporarily unavailable. Please try again.",
+  "unauthorizedError": "Access to flight information was denied. Contact support if you need access.",
+  "responseError": "We couldn’t retrieve flight information. Please try again.",
+  "dataError": "The flight information is invalid. Please try again.",
+  "cancelledError": "The request was cancelled. Please try again.",
+  "unknownError": "Something unexpected happened. Please try again.",
+  "routeFound": "Cheapest Route Found",
+  "itinerary": "Flight Itinerary",
+  "noLegs": "No flight legs are available for this route.",
+  "totalPrice": "Total Price",
+  "totalPriceSemantic": "Total price {price}",
+  "@totalPriceSemantic": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "routeOnMap": "Route on Map",
+  "expandMap": "Expand route map",
+  "routeMap": "Route Map",
+  "backToPlanner": "Back to trip planner",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "showMapAttribution": "Show map attribution",
+  "hideMapAttribution": "Hide map attribution",
+  "coordinatesUnavailable": "Route coordinates are unavailable.",
+  "originMarker": "Origin: {city}",
+  "@originMarker": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "destinationMarker": "Destination: {city}",
+  "@destinationMarker": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "stopMarker": "Intermediate stop: {city}",
+  "@stopMarker": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "flightNumber": "Flight {index}",
+  "@flightNumber": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "routePair": "{from} → {to}",
+  "@routePair": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "routeDetails": "{legs} · {stops}",
+  "@routeDetails": {
+    "placeholders": {
+      "legs": {
+        "type": "String"
+      },
+      "stops": {
+        "type": "String"
+      }
+    }
+  },
+  "legCount": "{count, plural, one {1 flight leg} other {{count} flight legs}}",
+  "@legCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stopCount": "{count, plural, =0 {Direct} one {1 stop} other {{count} stops}}",
+  "@stopCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

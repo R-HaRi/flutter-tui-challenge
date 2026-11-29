@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-
-import '../../../../config/themes/style_guide.dart';
-import '../../domain/entities/flight_connection.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/flight_connection.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/route_price.dart';
+import 'package:tui_trip_planner/l10n/app_localizations.dart';
 
 class FlightLegCard extends StatelessWidget {
   const FlightLegCard({
@@ -18,6 +18,8 @@ class FlightLegCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
     return Column(
       children: [
         Padding(
@@ -25,33 +27,37 @@ class FlightLegCard extends StatelessWidget {
           child: Row(
             children: [
               Semantics(
-                label: 'Flight $index',
-                child: const CircleAvatar(
+                label: l10n.flightNumber(index),
+                child: CircleAvatar(
                   radius: 17,
-                  backgroundColor: StyleGuide.primaryContainerColor,
+                  backgroundColor: colors.primaryContainer,
                   child: Icon(
                     Icons.flight_rounded,
                     size: 19,
-                    color: StyleGuide.primaryColor,
+                    color: colors.onPrimaryContainer,
                   ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '${connection.from} → ${connection.to}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  l10n.routePair(connection.from, connection.to),
                   style: textTheme.labelSmall,
                 ),
               ),
               const SizedBox(width: 8),
-              Text('${connection.price}', style: textTheme.labelSmall),
+              Flexible(
+                child: Text(
+                  formatRoutePrice(context, connection.price),
+                  style: textTheme.labelSmall,
+                  textAlign: TextAlign.end,
+                ),
+              ),
             ],
           ),
         ),
         if (!isLast)
-          const Divider(height: 1, indent: 44, color: StyleGuide.borderColor),
+          Divider(height: 1, indent: 44, color: colors.outlineVariant),
       ],
     );
   }

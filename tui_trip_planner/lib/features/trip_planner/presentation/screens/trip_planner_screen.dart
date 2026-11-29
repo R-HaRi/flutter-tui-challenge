@@ -1,16 +1,18 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../../../../config/themes/style_guide.dart';
-import '../cubit/trip_planner_cubit.dart';
-import '../cubit/trip_planner_state.dart';
-import '../widgets/city_selection_section.dart';
-import '../widgets/destination_carousel.dart';
-import '../widgets/trip_planner_header.dart';
-import '../widgets/trip_planner_states.dart';
+import 'package:tui_trip_planner/config/themes/style_guide.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/cubit/trip_planner_cubit.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/cubit/trip_planner_state.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/widgets/city_selection_section.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/widgets/destination_carousel.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/widgets/trip_planner_header.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/widgets/trip_planner_states.dart';
+import 'package:tui_trip_planner/l10n/app_localizations.dart';
 
 class TripPlannerScreen extends StatelessWidget {
-  const TripPlannerScreen({super.key});
+  const TripPlannerScreen({super.key, this.showMapTiles = true});
+
+  final bool showMapTiles;
 
   @override
   Widget build(BuildContext context) {
@@ -36,12 +38,12 @@ class TripPlannerScreen extends StatelessWidget {
                     horizontalPadding,
                     32,
                   ),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TripPlannerHeader(),
-                      SizedBox(height: StyleGuide.sectionSpacing),
-                      _PlannerContent(),
+                      const TripPlannerHeader(),
+                      const SizedBox(height: StyleGuide.sectionSpacing),
+                      _PlannerContent(showMapTiles: showMapTiles),
                     ],
                   ),
                 ),
@@ -55,43 +57,72 @@ class TripPlannerScreen extends StatelessWidget {
 }
 
 class _PlannerContent extends StatelessWidget {
-  const _PlannerContent();
+  const _PlannerContent({required this.showMapTiles});
+
+  final bool showMapTiles;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return BlocBuilder<TripPlannerCubit, TripPlannerState>(
-      builder: (context, state) {
-        if (state is! TripPlannerLoaded && state is! TripPlannerRouteFound) {
-          return TripPlannerStatusSection(state: state);
-        }
+    final l10n = AppLocalizations.of(context);
+    final showPlanner = context.select(
+      (TripPlannerCubit cubit) =>
+          cubit.state.dataOrDefault.availableCities.isNotEmpty &&
+          cubit.state is! TripPlannerNoRouteFound,
+    );
+    if (!showPlanner) return _PlannerStatusContent(showMapTiles: showMapTiles);
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Plan your next trip',
-              style: textTheme.titleLarge?.copyWith(height: 1.2),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Discover the most affordable route to your destination.',
-              style: textTheme.bodyMedium?.copyWith(
-                color: StyleGuide.mutedTextColor,
-                height: 1.45,
-              ),
-            ),
-            const SizedBox(height: StyleGuide.sectionSpacing),
-            DestinationCarousel(state: state),
-            const SizedBox(height: StyleGuide.sectionSpacing),
-            CitySelectionSection(state: state),
-            if (state is TripPlannerRouteFound) ...[
-              const SizedBox(height: StyleGuide.sectionSpacing),
-              TripPlannerStatusSection(state: state),
-            ],
-          ],
-        );
-      },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.planTrip, style: textTheme.titleLarge?.copyWith(height: 1.2)),
+        const SizedBox(height: 4),
+        Text(
+          l10n.discoverRoute,
+          style: textTheme.bodyMedium?.copyWith(height: 1.45),
+        ),
+        const SizedBox(height: StyleGuide.sectionSpacing),
+        const _PlannerCarousel(),
+        const SizedBox(height: StyleGuide.sectionSpacing),
+        const CitySelectionSection(),
+        const SizedBox(height: StyleGuide.sectionSpacing),
+        _PlannerStatusContent(showMapTiles: showMapTiles),
+      ],
+    );
+  }
+}
+
+class _PlannerCarousel extends StatelessWidget {
+  const _PlannerCarousel();
+
+  @override
+  Widget build(BuildContext context) {
+    final (cities, destination) = context.select((TripPlannerCubit cubit) {
+      final data = cubit.state.dataOrDefault;
+      return (data.cities, data.destination);
+    });
+    return DestinationCarousel(cities: cities, destination: destination);
+  }
+}
+
+class _PlannerStatusContent extends StatelessWidget {
+  const _PlannerStatusContent({required this.showMapTiles});
+
+  final bool showMapTiles;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<TripPlannerCubit, TripPlannerState>(
+      buildWhen: (previous, current) =>
+          previous.runtimeType != current.runtimeType ||
+          previous is TripPlannerRouteFound &&
+              current is TripPlannerRouteFound &&
+              previous.route != current.route ||
+          previous is TripPlannerFailure &&
+              current is TripPlannerFailure &&
+              previous.failure != current.failure,
+      builder: (context, state) =>
+          TripPlannerStatusSection(state: state, showMapTiles: showMapTiles),
     );
   }
 }

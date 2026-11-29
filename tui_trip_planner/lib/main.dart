@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:tui_trip_planner/app/app.dart';
+import 'package:tui_trip_planner/app/app_error_handler.dart';
+import 'package:tui_trip_planner/app/dependency_injection.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/cubit/trip_planner_cubit.dart';
 
-import 'app/app.dart';
-import 'app/dependency_injection.dart';
-
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await configureDependencies();
-  runApp(const App());
+  AppErrorHandler.configure();
+  configureDependencies();
+  runApp(App(createPlanner: () => sl<TripPlannerCubit>()));
 }

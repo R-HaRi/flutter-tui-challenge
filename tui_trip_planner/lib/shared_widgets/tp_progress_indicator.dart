@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../config/themes/style_guide.dart';
-
 class TpProgressIndicator extends StatelessWidget {
   const TpProgressIndicator({
     super.key,
@@ -23,8 +21,8 @@ class TpProgressIndicator extends StatelessWidget {
           height: size,
           child: CircularProgressIndicator(
             strokeWidth: size < 24 ? 2.5 : 3.5,
-            color: StyleGuide.primaryColor,
-            backgroundColor: StyleGuide.primaryContainerColor,
+            color: Theme.of(context).colorScheme.primary,
+            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
           ),
         ),
       ),

@@ -1,6 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
-
-import 'connection_coordinates_dto.dart';
+import 'package:tui_trip_planner/features/trip_planner/data/models/connection_coordinates_dto.dart';
 
 part 'connection_dto.g.dart';
 

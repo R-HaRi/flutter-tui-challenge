@@ -21,13 +21,18 @@ class _ApiClient implements ApiClient {
   final ParseErrorLogger? errorLogger;
 
   @override
-  Future<ConnectionsResponseDto?> getConnections() async {
+  Future<dynamic> getConnections() async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<ConnectionsResponseDto?>(
-      Options(method: 'GET', headers: _headers, extra: _extra)
+    final _options = _setStreamType<dynamic>(
+      Options(
+            method: 'GET',
+            headers: _headers,
+            extra: _extra,
+            responseType: ResponseType.json,
+          )
           .compose(
             _dio.options,
             '/connections',
@@ -36,27 +41,24 @@ class _ApiClient implements ApiClient {
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
-    final _result = await _dio.fetch<Map<String, dynamic>?>(_options);
-    late ConnectionsResponseDto? _value;
-    try {
-      _value = _result.data == null
-          ? null
-          : ConnectionsResponseDto.fromJson(_result.data!);
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options, response: _result);
-      rethrow;
-    }
+    final _result = await _dio.fetch(_options);
+    final _value = _result.data;
     return _value;
   }
 
   @override
-  Future<CitiesResponseDto?> getCities() async {
+  Future<dynamic> getCities() async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<CitiesResponseDto?>(
-      Options(method: 'GET', headers: _headers, extra: _extra)
+    final _options = _setStreamType<dynamic>(
+      Options(
+            method: 'GET',
+            headers: _headers,
+            extra: _extra,
+            responseType: ResponseType.json,
+          )
           .compose(
             _dio.options,
             '/cities',
@@ -65,16 +67,8 @@ class _ApiClient implements ApiClient {
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
-    final _result = await _dio.fetch<Map<String, dynamic>?>(_options);
-    late CitiesResponseDto? _value;
-    try {
-      _value = _result.data == null
-          ? null
-          : CitiesResponseDto.fromJson(_result.data!);
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options, response: _result);
-      rethrow;
-    }
+    final _result = await _dio.fetch(_options);
+    final _value = _result.data;
     return _value;
   }
 

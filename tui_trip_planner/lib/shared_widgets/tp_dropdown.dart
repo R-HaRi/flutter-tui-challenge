@@ -1,7 +1,6 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../config/constants/app_assets.dart';
+import 'package:tui_trip_planner/config/constants/app_assets.dart';
 
 class TpDropdown<T> extends StatelessWidget {
   const TpDropdown({
@@ -22,9 +21,11 @@ class TpDropdown<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DropdownButtonFormField<T>(
-      key: ValueKey((label, value)),
+      key: ValueKey(value),
       initialValue: value,
       isExpanded: true,
+      isDense: MediaQuery.textScalerOf(context).scale(16) < 24,
+      itemHeight: null,
       style: Theme.of(context).textTheme.bodyLarge,
       decoration: InputDecoration(
         labelText: label,
