@@ -9,6 +9,7 @@ import 'package:tui_trip_planner/features/trip_planner/domain/algorithms/cheapes
 import 'package:tui_trip_planner/features/trip_planner/domain/entities/city.dart';
 import 'package:tui_trip_planner/features/trip_planner/domain/entities/city_coordinate.dart';
 import 'package:tui_trip_planner/features/trip_planner/domain/entities/flight_connection.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/route_result.dart';
 import 'package:tui_trip_planner/features/trip_planner/domain/repositories/trip_repository.dart';
 import 'package:tui_trip_planner/features/trip_planner/domain/usecases/get_cheapest_route_usecase.dart';
 import 'package:tui_trip_planner/features/trip_planner/domain/usecases/get_cities_usecase.dart';
@@ -21,6 +22,7 @@ class MockTripRepository extends Mock implements TripRepository {}
 void main() {
   late MockTripRepository repository;
   late TripPlannerCubit cubit;
+  late RouteSearch runSearch;
 
   const coordinate = CityCoordinate(latitude: 1, longitude: 1);
   const connections = [
@@ -34,6 +36,8 @@ void main() {
   ];
 
   setUp(() {
+    runSearch = (useCase, from, to, connections) async =>
+        useCase(departure: from, destination: to, connections: connections);
     repository = MockTripRepository();
     when(repository.getConnections).thenAnswer(
       (_) async => const DataSuccess<List<FlightConnection>>(connections),
@@ -43,6 +47,8 @@ void main() {
     cubit = TripPlannerCubit(
       getConnectionsUseCase: GetConnectionsUseCase(repository),
       getCitiesUseCase: GetCitiesUseCase(repository),
+      search: (useCase, from, to, connections) =>
+          runSearch(useCase, from, to, connections),
       getCheapestRouteUseCase: const GetCheapestRouteUseCase(
         CheapestRouteAlgorithm(),
       ),
@@ -203,6 +209,26 @@ void main() {
     expect(cubit.state.dataOrDefault.destination, isNull);
   });
 
+  test(
+    'swapping cannot clear a refresh failure or re-enable stale search',
+    () async {
+      await cubit.loadData();
+      cubit.selectDeparture('A');
+      cubit.selectDestination('B');
+      when(repository.getConnections)
+          .thenAnswer((_) async => const DataFailed(NetworkFailure()));
+      await cubit.loadData();
+
+      final failed = cubit.state;
+      expect(failed, isA<TripPlannerFailure>());
+      expect(failed.canSwap, isFalse);
+      cubit.swapCities();
+      await cubit.findCheapestRoute();
+      expect(cubit.state, same(failed));
+      expect(cubit.state.canSearch, isFalse);
+    },
+  );
+
   test('older API response cannot overwrite a newer refresh', () async {
     final oldRequest = Completer<DataState<List<FlightConnection>>>();
     final newRequest = Completer<DataState<List<FlightConnection>>>();
@@ -277,7 +303,7 @@ void main() {
 
       when(() => repository.getConnections())
           .thenAnswer((_) async => const DataSuccess(connections));
-      await cubit.retryLoad();
+      await cubit.loadData();
       await cubit.findCheapestRoute();
       expect(cubit.state, isA<TripPlannerNoRouteFound>());
       cubit.returnToPlanning();
@@ -380,5 +406,71 @@ void main() {
         'A',
       ),
     ],
+  );
+  test(
+    'prevents duplicate searches and ignores results after selection changes',
+    () async {
+      final pending = Completer<DataState<RouteResult?>>();
+      var calls = 0;
+      runSearch = (_, _, _, _) {
+        calls++;
+        return pending.future;
+      };
+      await cubit.loadData();
+      cubit.selectDeparture('A');
+      cubit.selectDestination('B');
+      final search = cubit.findCheapestRoute();
+      expect(cubit.state, isA<TripPlannerRouteSearching>());
+      expect(cubit.state.canSearch, isFalse);
+      await cubit.findCheapestRoute();
+      expect(calls, 1);
+      cubit.selectDestination('A');
+      pending.complete(const DataSuccess(null));
+      await search;
+      expect(cubit.state, isA<TripPlannerLoaded>());
+      expect(cubit.state.dataOrDefault.destination, 'A');
+    },
+  );
+
+  test('ignores a pending route result after refresh or disposal', () async {
+    await cubit.loadData();
+    cubit.selectDeparture('A');
+    cubit.selectDestination('B');
+    for (final shouldClose in [false, true]) {
+      final pending = Completer<DataState<RouteResult?>>();
+      runSearch = (_, _, _, _) => pending.future;
+      final search = cubit.findCheapestRoute();
+      if (shouldClose) {
+        await cubit.close();
+      } else {
+        await cubit.loadData();
+      }
+      pending.complete(const DataSuccess(null));
+      await search;
+      expect(cubit.state, isNot(isA<TripPlannerNoRouteFound>()));
+    }
+  });
+
+  test(
+    'retries route calculation without reloading current selections or data',
+    () async {
+      final realSearch = runSearch;
+      runSearch = (_, _, _, _) async => const DataFailed(UnknownFailure());
+      await cubit.loadData();
+      cubit.selectDeparture('A');
+      cubit.selectDestination('B');
+      await cubit.findCheapestRoute();
+      expect(cubit.state, isA<TripPlannerRouteFailure>());
+
+      runSearch = realSearch;
+      await cubit.retrySearch();
+      final route = (cubit.state as TripPlannerRouteFound).route;
+      expect(
+        (route.departure, route.destination, route.totalPrice),
+        ('A', 'B', 10),
+      );
+      verify(repository.getConnections).called(1);
+      verify(repository.getCities).called(1);
+    },
   );
 }

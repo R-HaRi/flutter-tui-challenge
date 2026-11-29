@@ -1,25 +1,18 @@
 import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
-
-import '../../../../core/error/exception_mapper.dart';
-import '../../../../core/repository/i_repository_impl.dart';
-import '../../../../core/result/data_state.dart';
-import '../../domain/entities/city.dart';
-import '../../domain/entities/flight_connection.dart';
-import '../../domain/repositories/trip_repository.dart';
-import '../sources/trip_data_source.dart';
+import 'package:tui_trip_planner/core/error/exception_mapper.dart';
+import 'package:tui_trip_planner/core/result/data_state.dart';
+import 'package:tui_trip_planner/features/trip_planner/data/sources/trip_data_source.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/city.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/flight_connection.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/repositories/trip_repository.dart';
 
 /// Translates technical source errors at the repository boundary.
-class TripRepositoryImpl
-    implements TripRepository, IRepositoryImpl<TripDataSource> {
-  const TripRepositoryImpl({required this.source, this.cache});
+class TripRepositoryImpl implements TripRepository {
+  const TripRepositoryImpl({required this.source});
 
-  @override
   final TripDataSource source;
-
-  @override
-  final TripDataSource? cache;
 
   @override
   Future<DataState<List<FlightConnection>>> getConnections() =>

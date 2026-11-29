@@ -1,6 +1,10 @@
-import 'city_coordinate.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/city_coordinate.dart';
 
-class FlightConnection {
+part 'flight_connection.freezed.dart';
+
+@Freezed(copyWith: false)
+class FlightConnection with _$FlightConnection {
   const FlightConnection({
     required this.from,
     required this.to,

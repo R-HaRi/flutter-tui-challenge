@@ -1,5 +1,5 @@
-import '../../domain/entities/city_coordinate.dart';
-import '../models/coordinate_dto.dart';
+import 'package:tui_trip_planner/features/trip_planner/data/models/coordinate_dto.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/city_coordinate.dart';
 
 extension CoordinateDtoMapper on CoordinateDto {
   CityCoordinate toEntity() {

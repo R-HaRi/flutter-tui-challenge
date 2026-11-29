@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-
-import 'style_guide.dart';
+import 'package:tui_trip_planner/config/themes/style_guide.dart';
 
 abstract final class AppTheme {
-  static final _textTheme = const TextTheme(
+  static final _baseTextTheme = const TextTheme(
     displayLarge: TextStyle(
       fontSize: 72,
       fontWeight: FontWeight.w900,
@@ -79,67 +78,99 @@ abstract final class AppTheme {
       fontWeight: FontWeight.normal,
       letterSpacing: 0,
     ),
-  ).apply(bodyColor: StyleGuide.textColor, displayColor: StyleGuide.textColor);
-
-  static final ThemeData light = ThemeData(
-    useMaterial3: true,
-    textTheme: _textTheme,
-    scaffoldBackgroundColor: StyleGuide.backgroundColor,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: StyleGuide.primaryColor,
-      brightness: Brightness.light,
-    ),
-    appBarTheme: AppBarTheme(
-      backgroundColor: StyleGuide.surfaceColor,
-      surfaceTintColor: Colors.transparent,
-      titleTextStyle: _textTheme.labelLarge,
-    ),
-    cardTheme: CardThemeData(
-      color: StyleGuide.surfaceColor,
-      elevation: 1,
-      shadowColor: const Color(0x140B1F3B),
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: StyleGuide.cardRadius,
-        side: const BorderSide(color: StyleGuide.borderColor),
-      ),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: StyleGuide.surfaceColor,
-      labelStyle: _textTheme.bodySmall?.copyWith(
-        color: StyleGuide.mutedTextColor,
-        fontWeight: FontWeight.w500,
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      border: OutlineInputBorder(
-        borderRadius: StyleGuide.fieldRadius,
-        borderSide: const BorderSide(color: StyleGuide.borderColor),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: StyleGuide.fieldRadius,
-        borderSide: const BorderSide(color: StyleGuide.borderColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: StyleGuide.fieldRadius,
-        borderSide: const BorderSide(color: StyleGuide.primaryColor, width: 2),
-      ),
-      prefixIconColor: StyleGuide.primaryColor,
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: StyleGuide.primaryColor,
-        foregroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(52),
-        textStyle: _textTheme.labelMedium,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(textStyle: _textTheme.labelMedium),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(textStyle: _textTheme.labelMedium),
-    ),
   );
+
+  static final ThemeData light = _build(Brightness.light);
+  static final ThemeData dark = _build(Brightness.dark);
+
+  static ThemeData _build(Brightness brightness) {
+    final isLight = brightness == Brightness.light;
+    final seeded = ColorScheme.fromSeed(
+      seedColor: StyleGuide.primaryColor,
+      brightness: brightness,
+    );
+    final colors = isLight
+        ? seeded.copyWith(
+            primary: StyleGuide.primaryColor,
+            onPrimary: Colors.white,
+            surface: StyleGuide.surfaceColor,
+            surfaceContainerLowest: StyleGuide.backgroundColor,
+            onSurface: StyleGuide.textColor,
+            onSurfaceVariant: StyleGuide.mutedTextColor,
+            primaryContainer: StyleGuide.primaryContainerColor,
+            tertiaryContainer: StyleGuide.successContainerColor,
+            onTertiaryContainer: StyleGuide.successColor,
+            outlineVariant: StyleGuide.borderColor,
+          )
+        : seeded.copyWith(
+            tertiaryContainer: const Color(0xFF143D2B),
+            onTertiaryContainer: const Color(0xFFADF4C6),
+          );
+    final textTheme = _baseTextTheme.apply(
+      bodyColor: colors.onSurface,
+      displayColor: colors.onSurface,
+    );
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colors,
+      textTheme: textTheme,
+      scaffoldBackgroundColor: isLight
+          ? colors.surfaceContainerLowest
+          : colors.surface,
+      appBarTheme: AppBarTheme(
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: textTheme.labelLarge,
+      ),
+      cardTheme: CardThemeData(
+        color: isLight ? colors.surface : colors.surfaceContainer,
+        elevation: 1,
+        shadowColor: const Color(0x140B1F3B),
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: StyleGuide.cardRadius,
+          side: BorderSide(color: colors.outlineVariant),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: colors.surface,
+        labelStyle: textTheme.bodySmall?.copyWith(
+          color: colors.onSurfaceVariant,
+          fontWeight: FontWeight.w500,
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        border: OutlineInputBorder(
+          borderRadius: StyleGuide.fieldRadius,
+          borderSide: BorderSide(color: colors.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: StyleGuide.fieldRadius,
+          borderSide: BorderSide(color: colors.outlineVariant),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: StyleGuide.fieldRadius,
+          borderSide: BorderSide(color: colors.primary, width: 2),
+        ),
+        prefixIconColor: colors.primary,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
+          minimumSize: const Size.fromHeight(52),
+          textStyle: textTheme.labelMedium,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(textStyle: textTheme.labelMedium),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(textStyle: textTheme.labelMedium),
+      ),
+    );
+  }
 }

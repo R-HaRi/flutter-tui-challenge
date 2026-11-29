@@ -2,10 +2,10 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tui_trip_planner/core/api/client/api_client.dart';
 import 'package:tui_trip_planner/core/api/dio_configuration.dart';
 import 'package:tui_trip_planner/core/error/failure.dart';
 import 'package:tui_trip_planner/core/result/data_state.dart';
+import 'package:tui_trip_planner/features/trip_planner/data/api/api_client.dart';
 import 'package:tui_trip_planner/features/trip_planner/data/repositories/trip_repository_impl.dart';
 import 'package:tui_trip_planner/features/trip_planner/data/sources/remote/trip_source_remote.dart';
 import 'package:tui_trip_planner/features/trip_planner/data/sources/trip_data_source.dart';
@@ -101,6 +101,13 @@ void main() {
     expect(await sourceWithBody('{"cities":[]}').getCities(), isEmpty);
   });
 
+  test('rejects a non-object response explicitly at the source', () async {
+    await expectLater(
+      sourceWithBody('[]').getConnections(),
+      throwsFormatException,
+    );
+  });
+
   test('requires a response list for both endpoints', () async {
     await expectLater(
       sourceWithBody('{}').getConnections(),
@@ -110,11 +117,17 @@ void main() {
   });
 
   for (final (description, body) in [
+    ('empty response body', ''),
     ('malformed JSON', '{"connections":['),
     ('invalid top-level structure', '[]'),
     ('null body', 'null'),
     ('invalid list structure', '{"connections":{}}'),
     ('invalid DTO field type', '{"connections":[{"to":42}]}'),
+    (
+      'out-of-range connection coordinates',
+      '{"connections":[{"from":"A","to":"B","price":0,"coordinates":'
+          '{"from":{"lat":91,"long":0},"to":{"lat":1,"long":1}}}]}',
+    ),
     ('non-object connection', '{"connections":[null]}'),
     (
       'negative price in a decoded DTO',

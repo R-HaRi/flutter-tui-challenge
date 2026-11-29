@@ -1,18 +1,22 @@
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../../../../config/constants/app_assets.dart';
-import '../../../../config/themes/style_guide.dart';
-import '../../../../shared_widgets/tp_card.dart';
-import '../../domain/entities/route_result.dart';
-import '../screens/full_route_map_screen.dart';
-import 'flight_leg_card.dart';
-import 'route_map.dart';
+import 'package:tui_trip_planner/config/themes/style_guide.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/route_result.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/screens/full_route_map_screen.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/widgets/flight_leg_card.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/widgets/route_map.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/widgets/route_summary_details.dart';
+import 'package:tui_trip_planner/l10n/app_localizations.dart';
+import 'package:tui_trip_planner/shared_widgets/tp_card.dart';
 
 class RouteSummaryCard extends StatelessWidget {
-  const RouteSummaryCard({super.key, required this.route});
+  const RouteSummaryCard({
+    super.key,
+    required this.route,
+    this.showMapTiles = true,
+  });
 
   final RouteResult route;
+  final bool showMapTiles;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +27,7 @@ class RouteSummaryCard extends StatelessWidget {
         const SizedBox(height: StyleGuide.sectionSpacing),
         _FlightItinerary(route: route),
         const SizedBox(height: StyleGuide.sectionSpacing),
-        _RouteMapPreview(route: route),
+        _RouteMapPreview(route: route, showMapTiles: showMapTiles),
       ],
     );
   }
@@ -36,25 +40,26 @@ class _RouteOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stops = route.legs.isEmpty ? 0 : route.legs.length - 1;
+    final l10n = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     return TpCard(
-      color: StyleGuide.successContainerColor,
+      color: colors.tertiaryContainer,
       padding: const EdgeInsets.all(12),
       child: Column(
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.check_circle_rounded,
-                color: StyleGuide.successColor,
+                color: colors.onTertiaryContainer,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Cheapest Route Found',
+                  l10n.routeFound,
                   style: textTheme.titleSmall?.copyWith(
-                    color: StyleGuide.successColor,
+                    color: colors.onTertiaryContainer,
                   ),
                 ),
               ),
@@ -65,43 +70,10 @@ class _RouteOverview extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.78),
+              color: colors.surface,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${route.departure} → ${route.destination}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleMedium?.copyWith(height: 1.15),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${route.legs.length} '
-                        '${route.legs.length == 1 ? 'flight leg' : 'flight legs'} · $stops '
-                        '${stops == 1 ? 'stop' : 'stops'}',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: StyleGuide.mutedTextColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${route.totalPrice}',
-                  semanticsLabel: 'Total price ${route.totalPrice}',
-                  style: textTheme.headlineMedium?.copyWith(
-                    color: StyleGuide.successColor,
-                  ),
-                ),
-              ],
-            ),
+            child: RouteHeading(route: route),
           ),
         ],
       ),
@@ -116,17 +88,18 @@ class _FlightItinerary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
     return TpCard(
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Flight Itinerary', style: textTheme.titleMedium),
+          Text(l10n.itinerary, style: textTheme.titleMedium),
           if (route.legs.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 12),
-              child: Text('No flight legs are available for this route.'),
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(l10n.noLegs),
             )
           else
             for (var index = 0; index < route.legs.length; index++)
@@ -136,39 +109,7 @@ class _FlightItinerary extends StatelessWidget {
                 isLast: index == route.legs.length - 1,
               ),
           const SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: StyleGuide.successContainerColor,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              children: [
-                SvgPicture.asset(
-                  AppAssets.coins,
-                  width: 25,
-                  height: 25,
-                  excludeFromSemantics: true,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Total Price',
-                    style: textTheme.labelSmall?.copyWith(
-                      color: StyleGuide.successColor,
-                    ),
-                  ),
-                ),
-                Text(
-                  '${route.totalPrice}',
-                  style: textTheme.titleLarge?.copyWith(
-                    color: StyleGuide.successColor,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          TotalPriceTile(price: route.totalPrice),
         ],
       ),
     );
@@ -176,12 +117,14 @@ class _FlightItinerary extends StatelessWidget {
 }
 
 class _RouteMapPreview extends StatelessWidget {
-  const _RouteMapPreview({required this.route});
+  const _RouteMapPreview({required this.route, required this.showMapTiles});
 
   final RouteResult route;
+  final bool showMapTiles;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return TpCard(
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -193,12 +136,12 @@ class _RouteMapPreview extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Route on Map',
+                    l10n.routeOnMap,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Expand route map',
+                  tooltip: l10n.expandMap,
                   onPressed: () => _openFullMap(context),
                   icon: const Icon(Icons.open_in_full_rounded),
                 ),
@@ -212,7 +155,7 @@ class _RouteMapPreview extends StatelessWidget {
                   .toDouble();
               return SizedBox(
                 height: height,
-                child: RouteMap(route: route),
+                child: RouteMap(route: route, showTiles: showMapTiles),
               );
             },
           ),
@@ -223,7 +166,10 @@ class _RouteMapPreview extends StatelessWidget {
 
   void _openFullMap(BuildContext context) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => FullRouteMapScreen(route: route)),
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            FullRouteMapScreen(route: route, showMapTiles: showMapTiles),
+      ),
     );
   }
 }

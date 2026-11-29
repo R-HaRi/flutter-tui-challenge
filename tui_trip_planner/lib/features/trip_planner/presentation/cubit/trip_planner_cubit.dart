@@ -1,23 +1,52 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tui_trip_planner/core/error/failure.dart';
+import 'package:tui_trip_planner/core/result/data_state.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/city.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/flight_connection.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/route_result.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/usecases/get_cheapest_route_usecase.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/usecases/get_cities_usecase.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/usecases/get_connections_usecase.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/cubit/trip_planner_state.dart';
 
-import '../../../../core/result/data_state.dart';
-import '../../domain/entities/city.dart';
-import '../../domain/entities/flight_connection.dart';
-import '../../domain/usecases/get_cheapest_route_usecase.dart';
-import '../../domain/usecases/get_cities_usecase.dart';
-import '../../domain/usecases/get_connections_usecase.dart';
-import 'trip_planner_state.dart';
+typedef RouteSearch = Future<DataState<RouteResult?>> Function(
+  GetCheapestRouteUseCase useCase,
+  String departure,
+  String destination,
+  List<FlightConnection> connections,
+);
+
+typedef _SearchInput = (
+  GetCheapestRouteUseCase,
+  String,
+  String,
+  List<FlightConnection>,
+);
+
+DataState<RouteResult?> _runSearch(_SearchInput input) =>
+    input.$1(departure: input.$2, destination: input.$3, connections: input.$4);
+
+Future<DataState<RouteResult?>> _computeSearch(
+  GetCheapestRouteUseCase useCase,
+  String departure,
+  String destination,
+  List<FlightConnection> connections,
+) => compute(_runSearch, (useCase, departure, destination, connections));
 
 class TripPlannerCubit extends Cubit<TripPlannerState> {
   TripPlannerCubit({
     required this.getConnectionsUseCase,
     required this.getCitiesUseCase,
     required this.getCheapestRouteUseCase,
+    this.search = _computeSearch,
   }) : super(const TripPlannerState.initial());
 
   final GetConnectionsUseCase getConnectionsUseCase;
   final GetCitiesUseCase getCitiesUseCase;
   final GetCheapestRouteUseCase getCheapestRouteUseCase;
+
+  final RouteSearch search;
 
   int _loadGeneration = 0;
   int _searchGeneration = 0;
@@ -84,9 +113,15 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
         : null;
 
     final data = TripPlannerData(
-      connections: connections,
-      cities: mergedCities,
-      availableCities: sortedNames,
+      connections: listEquals(connections, previousData.connections)
+          ? previousData.connections
+          : List.unmodifiable(connections),
+      cities: listEquals(mergedCities, previousData.cities)
+          ? previousData.cities
+          : List.unmodifiable(mergedCities),
+      availableCities: listEquals(sortedNames, previousData.availableCities)
+          ? previousData.availableCities
+          : List.unmodifiable(sortedNames),
       departure: departure,
       destination: destination,
     );
@@ -95,60 +130,41 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
 
   /// A second tap on an old retry button cannot start another load.
   Future<void> retryLoad() async {
-    if (state is TripPlannerFailure ||
-        state is TripPlannerRouteFailure ||
-        state is TripPlannerEmpty) {
+    if (state is TripPlannerFailure || state is TripPlannerEmpty) {
       await loadData();
     }
   }
 
-  /// Clears a previous result whenever the departure changes.
-  void selectDeparture(String city) {
-    final data = state.dataOrDefault;
-    if (!data.availableCities.contains(city) ||
-        data.departure == city ||
-        state is TripPlannerInitial ||
-        state is TripPlannerEmpty ||
-        (state is TripPlannerLoading && data.availableCities.isEmpty)) {
+  void selectDeparture(String city) => _selectCity(city, departure: true);
+
+  void selectDestination(String city) => _selectCity(city, departure: false);
+
+  void _selectCity(String city, {required bool departure}) {
+    final current = state;
+    final data = current.dataOrDefault;
+    if (!current.canSelect ||
+        !data.availableCities.contains(city) ||
+        city == (departure ? data.departure : data.destination)) {
       return;
     }
     ++_searchGeneration;
-    emit(TripPlannerState.loaded(data: data.copyWith(departure: city)));
+    final updated = departure
+        ? data.copyWith(departure: city)
+        : data.copyWith(destination: city);
+    emit(
+      current is TripPlannerLoading
+          ? TripPlannerState.loading(data: updated)
+          : current is TripPlannerFailure
+          ? TripPlannerState.failure(failure: current.failure, data: updated)
+          : TripPlannerState.loaded(data: updated),
+    );
   }
 
-  /// Clears a previous result whenever the destination changes.
-  void selectDestination(String city) {
-    final data = state.dataOrDefault;
-    if (!data.availableCities.contains(city) ||
-        data.destination == city ||
-        state is TripPlannerInitial ||
-        state is TripPlannerEmpty ||
-        (state is TripPlannerLoading && data.availableCities.isEmpty)) {
-      return;
-    }
-    ++_searchGeneration;
-    emit(TripPlannerState.loaded(data: data.copyWith(destination: city)));
-  }
-
-  /// Swaps a valid departure and destination and clears any route result.
   void swapCities() {
-    if (state is TripPlannerInitial ||
-        state is TripPlannerLoading ||
-        state is TripPlannerRouteSearching ||
-        state is TripPlannerEmpty) {
-      return;
-    }
-
+    if (!state.canSwap) return;
     final data = state.dataOrDefault;
     final departure = data.departure;
     final destination = data.destination;
-    if (departure == null ||
-        destination == null ||
-        departure == destination ||
-        !data.availableCities.contains(departure) ||
-        !data.availableCities.contains(destination)) {
-      return;
-    }
 
     ++_searchGeneration;
     emit(
@@ -165,35 +181,38 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
     emit(TripPlannerState.loaded(data: state.dataOrDefault));
   }
 
-  /// Finds the cheapest route using the domain use case.
-  Future<void> findCheapestRoute() async {
-    if (state is TripPlannerInitial ||
-        state is TripPlannerLoading ||
-        state is TripPlannerRouteSearching ||
-        state is TripPlannerEmpty ||
-        state is TripPlannerFailure ||
-        state is TripPlannerRouteFailure) {
-      return;
-    }
-    final data = state.dataOrDefault;
-    final departure = data.departure;
-    final destination = data.destination;
-    if (departure == null ||
-        destination == null ||
-        departure == destination ||
-        data.availableCities.isEmpty) {
-      return;
-    }
+  Future<void> retrySearch() async {
+    if (state is TripPlannerRouteFailure) await findCheapestRoute();
+  }
 
+  Future<void> findCheapestRoute() async {
+    if (isClosed || !state.canSearch) return;
+    final data = state.dataOrDefault;
     final searchGeneration = ++_searchGeneration;
     emit(TripPlannerState.routeSearching(data: data));
 
-    if (isClosed || searchGeneration != _searchGeneration) return;
-    final result = getCheapestRouteUseCase(
-      departure: departure,
-      destination: destination,
-      connections: data.connections,
-    );
+    final DataState<RouteResult?> result;
+    try {
+      result = await search(
+        getCheapestRouteUseCase,
+        data.departure!,
+        data.destination!,
+        data.connections,
+      );
+    } catch (error, stack) {
+      if (!isClosed && searchGeneration == _searchGeneration) {
+        emit(
+          TripPlannerState.routeFailure(
+            failure: const UnknownFailure(),
+            data: data,
+          ),
+        );
+        FlutterError.reportError(
+          FlutterErrorDetails(exception: error, stack: stack),
+        );
+      }
+      return;
+    }
     if (isClosed || searchGeneration != _searchGeneration) return;
 
     switch (result) {

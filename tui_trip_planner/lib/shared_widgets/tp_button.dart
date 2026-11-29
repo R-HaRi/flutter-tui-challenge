@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-
-import 'tp_progress_indicator.dart';
+import 'package:tui_trip_planner/shared_widgets/tp_progress_indicator.dart';
 
 enum TpButtonVariant { filled, outlined, text }
 

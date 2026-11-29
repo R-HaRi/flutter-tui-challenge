@@ -1,6 +1,6 @@
-import '../../domain/entities/flight_connection.dart';
-import '../models/connection_dto.dart';
-import 'coordinate_mapper.dart';
+import 'package:tui_trip_planner/features/trip_planner/data/mappers/coordinate_mapper.dart';
+import 'package:tui_trip_planner/features/trip_planner/data/models/connection_dto.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/flight_connection.dart';
 
 extension ConnectionDtoMapper on ConnectionDto {
   FlightConnection toEntity() {

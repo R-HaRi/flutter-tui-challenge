@@ -1,33 +1,33 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../../../../config/constants/app_assets.dart';
-import '../../../../config/themes/style_guide.dart';
-import '../../../../shared_widgets/tp_button.dart';
-import '../../../../shared_widgets/tp_dropdown.dart';
-import '../cubit/trip_planner_cubit.dart';
-import '../cubit/trip_planner_state.dart';
+import 'package:tui_trip_planner/config/constants/app_assets.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/cubit/trip_planner_cubit.dart';
+import 'package:tui_trip_planner/features/trip_planner/presentation/cubit/trip_planner_state.dart';
+import 'package:tui_trip_planner/l10n/app_localizations.dart';
+import 'package:tui_trip_planner/shared_widgets/tp_button.dart';
+import 'package:tui_trip_planner/shared_widgets/tp_dropdown.dart';
 
 class CitySelectionSection extends StatelessWidget {
-  const CitySelectionSection({super.key, required this.state});
-
-  final TripPlannerState state;
+  const CitySelectionSection({super.key});
 
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<TripPlannerCubit>();
-    final data = state.dataOrDefault;
-    final isLoading =
-        state is TripPlannerLoading || state is TripPlannerRouteSearching;
-    final hasValidSelections =
-        data.departure != null &&
-        data.destination != null &&
-        data.availableCities.contains(data.departure) &&
-        data.availableCities.contains(data.destination) &&
-        data.departure != data.destination;
-    final canSearch = hasValidSelections && !isLoading;
-    final isSearching = state is TripPlannerRouteSearching;
+    final l10n = AppLocalizations.of(context);
+    final (cities, departure, destination, canSelect, canSwap) = context.select(
+      (TripPlannerCubit cubit) {
+        final state = cubit.state;
+        final data = state.dataOrDefault;
+        return (
+          data.availableCities,
+          data.departure,
+          data.destination,
+          state.canSelect,
+          state.canSwap,
+        );
+      },
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -38,12 +38,11 @@ class CitySelectionSection extends StatelessWidget {
               child: Column(
                 children: [
                   TpDropdown<String>(
-                    key: ValueKey('From-${data.departure ?? 'none'}'),
-                    label: 'From',
-                    value: data.departure,
-                    items: _cityItems('From', data.availableCities),
+                    label: l10n.fromCity,
+                    value: departure,
+                    items: _cityItems('From', cities),
                     prefixIcon: Icons.flight_rounded,
-                    onChanged: isLoading
+                    onChanged: !canSelect
                         ? null
                         : (city) {
                             if (city != null) cubit.selectDeparture(city);
@@ -51,12 +50,11 @@ class CitySelectionSection extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   TpDropdown<String>(
-                    key: ValueKey('To-${data.destination ?? 'none'}'),
-                    label: 'To',
-                    value: data.destination,
-                    items: _cityItems('To', data.availableCities),
+                    label: l10n.toCity,
+                    value: destination,
+                    items: _cityItems('To', cities),
                     prefixIcon: Icons.location_on_outlined,
-                    onChanged: isLoading
+                    onChanged: !canSelect
                         ? null
                         : (city) {
                             if (city != null) cubit.selectDestination(city);
@@ -67,19 +65,21 @@ class CitySelectionSection extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             IconButton(
-              tooltip: 'Swap departure and destination',
-              onPressed: canSearch ? cubit.swapCities : null,
+              tooltip: l10n.swap,
+              onPressed: canSwap ? cubit.swapCities : null,
               icon: SvgPicture.asset(
                 AppAssets.swap,
                 width: 23,
                 height: 23,
                 excludeFromSemantics: true,
               ),
-              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
               style: IconButton.styleFrom(
-                foregroundColor: StyleGuide.primaryColor,
-                backgroundColor: Colors.white,
-                side: const BorderSide(color: StyleGuide.borderColor),
+                foregroundColor: Theme.of(context).colorScheme.primary,
+                backgroundColor: Theme.of(context).colorScheme.surface,
+                side: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -88,32 +88,7 @@ class CitySelectionSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: StyleGuide.primaryGradient,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: TpButton(
-            label: isSearching ? 'Finding Route…' : 'Find Cheapest Route',
-            onPressed: canSearch ? cubit.findCheapestRoute : null,
-            icon: const Icon(Icons.search_rounded, size: 23),
-            isLoading: isSearching,
-            loadingSemanticsLabel: 'Searching routes',
-            fullWidth: true,
-            maxLines: 2,
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.transparent,
-              disabledBackgroundColor: Colors.transparent,
-              foregroundColor: Colors.white,
-              disabledForegroundColor: Colors.white70,
-              shadowColor: Colors.transparent,
-              minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
-        ),
+        const _SearchButton(),
       ],
     );
   }
@@ -124,8 +99,35 @@ class CitySelectionSection extends StatelessWidget {
         DropdownMenuItem(
           key: ValueKey('$label-option-$city'),
           value: city,
-          child: Text(city, maxLines: 1, overflow: TextOverflow.ellipsis),
+          child: Tooltip(
+            message: city,
+            excludeFromSemantics: true,
+            child: Text(city, maxLines: 2, overflow: TextOverflow.ellipsis),
+          ),
         ),
     ];
+  }
+}
+
+class _SearchButton extends StatelessWidget {
+  const _SearchButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final (canSearch, searching) = context.select(
+      (TripPlannerCubit cubit) =>
+          (cubit.state.canSearch, cubit.state is TripPlannerRouteSearching),
+    );
+    final l10n = AppLocalizations.of(context);
+    return TpButton(
+      label: searching ? l10n.finding : l10n.findRoute,
+      onPressed: canSearch
+          ? context.read<TripPlannerCubit>().findCheapestRoute
+          : null,
+      icon: const Icon(Icons.search_rounded, size: 23),
+      isLoading: searching,
+      loadingSemanticsLabel: l10n.searching,
+      fullWidth: true,
+    );
   }
 }

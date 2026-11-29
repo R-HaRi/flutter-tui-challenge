@@ -1,5 +1,5 @@
-import '../../domain/entities/city.dart';
-import '../models/city_dto.dart';
+import 'package:tui_trip_planner/features/trip_planner/data/models/city_dto.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/city.dart';
 
 extension CityDtoMapper on CityDto {
   City? toEntity() {

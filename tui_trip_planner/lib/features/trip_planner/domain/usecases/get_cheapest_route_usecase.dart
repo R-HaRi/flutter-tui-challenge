@@ -1,8 +1,8 @@
-import '../../../../core/error/failure.dart';
-import '../../../../core/result/data_state.dart';
-import '../algorithms/cheapest_route_algorithm.dart';
-import '../entities/flight_connection.dart';
-import '../entities/route_result.dart';
+import 'package:tui_trip_planner/core/error/failure.dart';
+import 'package:tui_trip_planner/core/result/data_state.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/algorithms/cheapest_route_algorithm.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/flight_connection.dart';
+import 'package:tui_trip_planner/features/trip_planner/domain/entities/route_result.dart';
 
 /// Finds the cheapest directed route in the domain layer.
 class GetCheapestRouteUseCase {
